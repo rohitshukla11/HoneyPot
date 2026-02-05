@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  scam-honeypot-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scam-honeypot-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist database file
+      - ./data:/app/data
+    environment:
+      # API Configuration
+      - API_KEY=${API_KEY:-shfkibskagntwnghtnsdkksjnvknskbnknsdkbg}
+      - HOST=0.0.0.0
+      - PORT=8000
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+
+      # Gemini LLM Configuration
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-sdjhgbkxngbkndnhcnmn}
+      - GEMINI_MODEL_NAME=${GEMINI_MODEL_NAME:-gemini-1.5-flash}
+      - GEMINI_TEMPERATURE=${GEMINI_TEMPERATURE:-0.7}
+      - GEMINI_MAX_TOKENS=${GEMINI_MAX_TOKENS:-2048}
+      - GEMINI_TIMEOUT=${GEMINI_TIMEOUT:-30}
+
+      # Database Configuration
+      - DATABASE_PATH=/app/data/scam_honeypot.json
+
+      # GUVI Callback Configuration
+      - GUVI_CALLBACK_URL=${GUVI_CALLBACK_URL}
+      - GUVI_CALLBACK_TIMEOUT=${GUVI_CALLBACK_TIMEOUT:-10}
+
+      # Agent Configuration
+      - MIN_ENGAGEMENT_MESSAGES=${MIN_ENGAGEMENT_MESSAGES:-5}
+      - MAX_ENGAGEMENT_MESSAGES=${MAX_ENGAGEMENT_MESSAGES:-25}
+      - SCAM_CONFIDENCE_THRESHOLD=${SCAM_CONFIDENCE_THRESHOLD:-0.7}
+      - AUTO_CALLBACK_ENABLED=${AUTO_CALLBACK_ENABLED:-true}
+
+      # Logging
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-json}
+
+      # Rate Limiting
+      - RATE_LIMIT_PER_MINUTE=${RATE_LIMIT_PER_MINUTE:-100}
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+    networks:
+      - scam-honeypot-network
+
+networks:
+  scam-honeypot-network:
+    driver: bridge
+
+volumes:
+  data:
