@@ -3,6 +3,7 @@ TinyDB database connection and operations
 Drop-in replacement for MongoDB with embedded document database
 """
 import logging
+import os
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 from pathlib import Path
@@ -39,13 +40,26 @@ class Database:
         self.intelligence_table = None
         self.scam_patterns_table = None
 
-        # Create data directory if it doesn't exist
-        data_dir = Path("./data")
-        data_dir.mkdir(exist_ok=True)
+        # Use /tmp for Vercel serverless (read-write), fallback to ./data for local
+        # Check if we're in Vercel environment
+        if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+            data_dir = Path("/tmp/data")
+        else:
+            data_dir = Path("./data")
+        
+        data_dir.mkdir(exist_ok=True, parents=True)
         self.db_path = data_dir / "scam_honeypot.json"
+
+    async def _ensure_connected(self):
+        """Ensure database is connected (lazy connection)"""
+        if self.db is None:
+            await self.connect()
 
     async def connect(self):
         """Initialize TinyDB"""
+        if self.db is not None:
+            return  # Already connected
+        
         try:
             # TinyDB with caching middleware for better performance
             self.db = TinyDB(
@@ -338,4 +352,5 @@ db = Database()
 
 async def get_database() -> Database:
     """Dependency injection for database"""
+    await db._ensure_connected()
     return db

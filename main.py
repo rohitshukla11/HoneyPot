@@ -34,10 +34,12 @@ async def lifespan(app: FastAPI):
     """
     # Startup
     environment = os.getenv("ENVIRONMENT", "development")
+    is_vercel = os.getenv("VERCEL") or os.getenv("VERCEL_ENV")
     gemini_model_name = os.getenv("GEMINI_MODEL_NAME", "gemini-3-flash-preview")
 
     logger.info("Starting Scam Honeypot API...")
     logger.info(f"Environment: {environment}")
+    logger.info(f"Platform: {'Vercel Serverless' if is_vercel else 'Standard'}")
     logger.info(f"Database: TinyDB (Embedded)")
     logger.info(f"LLM Model: Google {gemini_model_name}")
 
@@ -47,7 +49,9 @@ async def lifespan(app: FastAPI):
         logger.info("Database connected successfully")
     except Exception as e:
         logger.error(f"Failed to connect to database: {e}")
-        raise
+        # In serverless, don't raise - let it connect lazily on first request
+        if not is_vercel:
+            raise
 
     yield
 
